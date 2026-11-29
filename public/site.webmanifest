@@ -1,0 +1,17 @@
+{
+  "name": "CyberStan",
+  "short_name": "CyberStan",
+  "description": "Student-led technology and innovation community in Uzbekistan uniting AI, Cybersecurity, Competitive Programming, and collaborative engineering.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080A09",
+  "theme_color": "#00E676",
+  "icons": [
+    {
+      "src": "/assets/aistudio/image_62f2e660.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

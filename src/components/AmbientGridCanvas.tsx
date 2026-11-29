@@ -162,6 +162,14 @@ export const AmbientGridCanvas: React.FC = () => {
       if (reducedMotion) drawStatic();
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        window.cancelAnimationFrame(animId);
+      } else if (!reducedMotion) {
+        animId = window.requestAnimationFrame(tick);
+      }
+    };
+
     buildGrid();
     if (reducedMotion) {
       drawStatic();
@@ -169,6 +177,7 @@ export const AmbientGridCanvas: React.FC = () => {
       animId = window.requestAnimationFrame(tick);
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       window.addEventListener('pointerleave', onPointerLeave);
+      document.addEventListener('visibilitychange', onVisibilityChange);
     }
     window.addEventListener('resize', onResize);
 
@@ -176,6 +185,7 @@ export const AmbientGridCanvas: React.FC = () => {
       window.cancelAnimationFrame(animId);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', onResize);
     };
   }, []);

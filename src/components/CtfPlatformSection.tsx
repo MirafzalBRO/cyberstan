@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { ArrowUpRight, Terminal } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { ctfPlatformConfig } from '../data/community';
+import { siteConfig } from '../data/siteConfig';
 import { CipherText, MagneticButton, MaskedReveal } from './KineticMotion';
 
 export const CtfPlatformSection: React.FC = () => {
@@ -80,7 +81,7 @@ export const CtfPlatformSection: React.FC = () => {
                 </MagneticButton>
 
                 <a
-                  href="https://ai.cyberstan.uz"
+                  href={siteConfig.links.aiPlatform}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] font-mono text-xs text-[#C6CFCB] bg-[#0B0E0D] border border-white/[0.1] rounded-md hover:border-[#00E676]/50 hover:text-[#00E676] transition-colors whitespace-nowrap shrink-0"
@@ -90,7 +91,7 @@ export const CtfPlatformSection: React.FC = () => {
                 </a>
 
                 <a
-                  href="https://cp.cyberstan.uz"
+                  href={siteConfig.links.cpPlatform}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] font-mono text-xs text-[#C6CFCB] bg-[#0B0E0D] border border-white/[0.1] rounded-md hover:border-[#00E676]/50 hover:text-[#00E676] transition-colors whitespace-nowrap shrink-0"

@@ -85,13 +85,13 @@ export default function App() {
 
         <Navbar
           activeSection={activeSection}
-          onJoinClick={() => scrollTo('join')}
+          onJoinClick={() => scrollTo('contact')}
         />
 
         <main id="main-content">
           <HeroSection
             onExploreClick={() => scrollTo('domains')}
-            onJoinClick={() => scrollTo('join')}
+            onJoinClick={() => scrollTo('contact')}
           />
 
           <AboutSection />

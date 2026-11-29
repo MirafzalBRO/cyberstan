@@ -155,6 +155,27 @@ export const DomainsSection: React.FC<DomainsSectionProps> = ({
               </ul>
             </div>
 
+            {selectedDomain.activities && selectedDomain.activities.length > 0 && (
+              <div>
+                <h4 className="font-mono text-xs text-[#00E676] mb-3">Key Activities</h4>
+                <ul className="space-y-2 border-t border-white/[0.08] pt-3">
+                  {selectedDomain.activities.map((act) => (
+                    <li key={act} className="text-sm text-[#D6DFDA] flex items-baseline gap-3">
+                      <span className="font-mono text-xs text-[#00E676]">·</span>
+                      <span>{act}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {selectedDomain.recommendedStartingPoint && (
+              <div className="rounded-lg bg-[#0B0E0D] border border-white/[0.08] p-4 text-xs sm:text-sm text-[#A7B1AC]">
+                <span className="font-mono text-xs text-[#00E676] block mb-1">Recommended Starting Point</span>
+                {selectedDomain.recommendedStartingPoint}
+              </div>
+            )}
+
             <div className="pt-2 flex flex-wrap items-center gap-3">
               {onSelectDomainForEvents && (
                 <button

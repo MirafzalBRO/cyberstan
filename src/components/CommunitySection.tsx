@@ -46,15 +46,20 @@ export const CommunitySection: React.FC = () => {
                   }}
                   className="h-full"
                 >
-                  <SpotlightCard className="p-6 h-full">
-                    <div className="flex items-center justify-between gap-4">
-                      <h3 className="font-display text-lg font-semibold text-[#F4F6F5] capitalize">
-                        {pillar.title}
-                      </h3>
-                      <CipherText
-                        text={String(idx + 1).padStart(2, '0')}
-                        className="font-mono text-xs text-[#00E676] tabular-nums"
-                      />
+                  <SpotlightCard className="p-6 h-full flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-4 mb-3">
+                        <h3 className="font-display text-lg font-semibold text-[#F4F6F5] capitalize">
+                          {pillar.title}
+                        </h3>
+                        <CipherText
+                          text={String(idx + 1).padStart(2, '0')}
+                          className="font-mono text-xs text-[#00E676] tabular-nums"
+                        />
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#9BA5A0] leading-relaxed">
+                        {pillar.description}
+                      </p>
                     </div>
                   </SpotlightCard>
                 </motion.div>
@@ -105,6 +110,11 @@ export const CommunitySection: React.FC = () => {
                       {member.name.replace(' [Editable Profile]', '')}
                     </h4>
                     <p className="mt-1 text-xs text-[#9BA5A0]">{member.role}</p>
+                    {member.bio && (
+                      <p className="mt-2 text-xs text-[#7E8983] leading-relaxed">
+                        {member.bio}
+                      </p>
+                    )}
                     <p className="mt-3 font-mono text-[11px] text-[#00E676]">
                       {member.domain}
                     </p>

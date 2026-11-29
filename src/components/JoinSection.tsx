@@ -10,11 +10,11 @@ import {
 export const JoinSection: React.FC = () => {
   return (
     <section
-      id="join"
+      id="contact"
       className="py-20 lg:py-28 bg-[#0B0E0D] bg-arch-grid border-b border-white/[0.07] overflow-hidden"
     >
       <div className="max-w-[1240px] mx-auto px-5 sm:px-8">
-        <div id="contact" className="scroll-mt-24 max-w-3xl">
+        <div id="join" className="scroll-mt-24 max-w-3xl">
           <ScrollParallaxFrame offsetY={[22, -12]}>
             <p className="font-mono text-xs text-[#00E676] mb-4">Join CyberStan</p>
             <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-semibold tracking-tight text-[#F4F6F5] leading-[1.08]">

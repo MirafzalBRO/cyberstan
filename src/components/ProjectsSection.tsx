@@ -150,7 +150,7 @@ export const ProjectsSection: React.FC = () => {
             ? `${activeProject.domainLabel} · ${activeProject.repositoryStatus}`
             : undefined
         }
-        title={activeProject?.name ?? ''}
+        title={activeProject ? activeProject.name.replace(' [Editable Project Slot]', '') : ''}
       >
         {activeProject && (
           <div className="space-y-5">
@@ -161,6 +161,12 @@ export const ProjectsSection: React.FC = () => {
             <p className="text-sm sm:text-base text-[#C6CFCB] leading-relaxed">
               {activeProject.description}
             </p>
+
+            {activeProject.overview && (
+              <p className="text-xs sm:text-sm text-[#9BA5A0] leading-relaxed border-t border-white/[0.08] pt-3">
+                {activeProject.overview}
+              </p>
+            )}
 
             <p className="font-mono text-xs text-[#8D9892]">
               {activeProject.techTags.join(' · ')}

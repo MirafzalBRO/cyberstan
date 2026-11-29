@@ -141,12 +141,17 @@ export const AboutSection: React.FC = () => {
                     aria-hidden="true"
                     className="absolute bottom-0 left-0 right-0 h-[1px] bg-[#00E676] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out"
                   />
-                  <span className="col-span-2 sm:col-span-1 font-mono text-xs text-[#00E676] tabular-nums">
+                  <span className="col-span-2 sm:col-span-1 font-mono text-xs text-[#00E676] tabular-nums self-start pt-1">
                     <CipherText text={item.index} />
                   </span>
-                  <h3 className="col-span-10 sm:col-span-11 font-display text-lg sm:text-xl font-medium text-[#D6DFDA] group-hover:text-[#F4F6F5] group-hover:translate-x-1.5 transition-all duration-200">
-                    {item.title}
-                  </h3>
+                  <div className="col-span-10 sm:col-span-11 group-hover:translate-x-1.5 transition-all duration-200">
+                    <h3 className="font-display text-lg sm:text-xl font-medium text-[#D6DFDA] group-hover:text-[#F4F6F5]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-sm text-[#8D9892] leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
                 </motion.div>
               ))}
             </div>
@@ -169,6 +174,11 @@ export const AboutSection: React.FC = () => {
                 <p className="mt-3 text-xs sm:text-sm font-medium text-[#9BA5A0]">
                   {stat.label}
                 </p>
+                {stat.note && (
+                  <p className="mt-1 font-mono text-[11px] text-[#68736D]">
+                    {stat.note}
+                  </p>
+                )}
               </SpotlightCard>
             </ScrollParallaxFrame>
           ))}

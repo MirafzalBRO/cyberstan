@@ -282,7 +282,7 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
             ? `${activeEvent.category} · ${activeEvent.status}`
             : undefined
         }
-        title={activeEvent?.title ?? ''}
+        title={activeEvent ? activeEvent.title.replace(' [Editable Event Slot]', '') : ''}
       >
         {activeEvent && (
           <div className="space-y-5">
@@ -295,6 +295,12 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
             <p className="text-sm sm:text-base text-[#C6CFCB] leading-relaxed">
               {activeEvent.shortDescription}
             </p>
+
+            {activeEvent.details && (
+              <p className="text-xs sm:text-sm text-[#9BA5A0] leading-relaxed border-t border-white/[0.08] pt-3">
+                {activeEvent.details}
+              </p>
+            )}
 
             {activeEvent.registrationHref && (
               <div className="pt-2">
