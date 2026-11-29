@@ -125,6 +125,11 @@ function isSafeGoogleFormUrl(rawUrl: string): URL | null {
   return parsed;
 }
 
+function cleanEnv(val?: string): string {
+  if (!val) return '';
+  return val.trim().replace(/^["']|["']$/g, '').trim();
+}
+
 async function sendTelegramMessage(token: string, chatId: string, htmlText: string): Promise<boolean> {
   try {
     const url = `https://api.telegram.org/bot${token}/sendMessage`;
@@ -139,16 +144,24 @@ async function sendTelegramMessage(token: string, chatId: string, htmlText: stri
       }),
       signal: AbortSignal.timeout(8000),
     });
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error('[Telegram Error]:', res.status, errText);
+    }
     return res.ok;
-  } catch {
+  } catch (err) {
+    console.error('[Telegram Network Error]:', err);
     return false;
   }
 }
 
 async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
-  if (!token || !chatId) return 'skipped';
+  const token = cleanEnv(process.env.TELEGRAM_BOT_TOKEN);
+  const chatId = cleanEnv(process.env.TELEGRAM_CHAT_ID);
+  if (!token || !chatId) {
+    console.log('[Telegram Forward] Skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is missing in environment');
+    return 'skipped';
+  }
 
   const teammatesText =
     record.participationMode === 'team' && record.teamMembers.length > 0
@@ -186,11 +199,15 @@ async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' 
 }
 
 async function forwardToGoogleForm(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
-  const rawUrl = process.env.GOOGLE_FORM_ACTION_URL?.trim();
-  if (!rawUrl) return 'skipped';
+  const rawUrl = cleanEnv(process.env.GOOGLE_FORM_ACTION_URL);
+  if (!rawUrl) {
+    console.log('[Google Form Forward] Skipped: GOOGLE_FORM_ACTION_URL is missing in environment');
+    return 'skipped';
+  }
 
   const safeUrl = isSafeGoogleFormUrl(rawUrl);
   if (!safeUrl) {
+    console.error('[Google Form Forward] Invalid URL format (must be https://docs.google.com/forms/.../formResponse):', rawUrl);
     return 'failed';
   }
 
@@ -214,25 +231,40 @@ async function forwardToGoogleForm(record: CtfRegistrationRecord): Promise<'sent
 
   let mappedCount = 0;
   for (const [entryKey, value] of fieldPairs) {
-    const cleanKey = entryKey?.trim();
+    let cleanKey = cleanEnv(entryKey);
+    if (cleanKey && !cleanKey.startsWith('entry.')) {
+      cleanKey = `entry.${cleanKey}`;
+    }
     if (cleanKey && /^entry\.\d+$/.test(cleanKey)) {
       params.append(cleanKey, value);
       mappedCount += 1;
     }
   }
 
-  if (mappedCount === 0) return 'skipped';
+  if (mappedCount === 0) {
+    console.warn('[Google Form Forward] Skipped: None of the GOOGLE_FORM_ENTRY_* variables matched entry.123456');
+    return 'skipped';
+  }
 
   try {
     const response = await fetch(safeUrl.toString(), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      },
       body: params.toString(),
-      redirect: 'manual',
+      redirect: 'follow',
       signal: AbortSignal.timeout(8000),
     });
+
+    console.log('[Google Form] Response Status:', response.status);
+    if (response.status === 401) {
+      console.error('[Google Form Error]: Received 401 Unauthorized. The Google Form has "Requires Sign-in" enabled. Please turn off "Limit to 1 response" and "Require Sign in" in Google Forms Settings!');
+    }
     return response.status >= 200 && response.status < 400 ? 'sent' : 'failed';
-  } catch {
+  } catch (err) {
+    console.error('[Google Form Error]:', err);
     return 'failed';
   }
 }
