@@ -270,27 +270,52 @@ async function forwardToGoogleForm(record: CtfRegistrationRecord): Promise<'sent
 }
 
 async function forwardToWebhook(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
-  const rawUrl = process.env.REGISTRATION_WEBHOOK_URL?.trim();
-  if (!rawUrl) return 'skipped';
+  const rawUrl = cleanEnv(process.env.REGISTRATION_WEBHOOK_URL);
+  if (!rawUrl) {
+    console.log('[Webhook Forward] Skipped: REGISTRATION_WEBHOOK_URL is missing or empty in environment');
+    return 'skipped';
+  }
 
   const safeUrl = isSafeExternalHttpsUrl(rawUrl);
-  if (!safeUrl) return 'failed';
+  if (!safeUrl) {
+    console.error('[Webhook Forward] Invalid URL format:', rawUrl);
+    return 'failed';
+  }
 
   try {
+    const payload = {
+      refId: record.refId,
+      submittedAt: record.submittedAt,
+      fullName: record.fullName,
+      email: record.email,
+      telegram: record.telegram,
+      affiliation: record.affiliation,
+      city: record.city,
+      participationMode: record.participationMode,
+      teamName: record.teamName,
+      teamMembers: record.teamMembers,
+      experienceLevel: record.experienceLevel,
+      tracks: record.tracks,
+      notes: record.notes,
+      event: CTF_EVENT_META.title,
+      venue: CTF_EVENT_META.venue,
+      duration: CTF_EVENT_META.duration,
+      registration: record,
+    };
+
+    console.log('[Webhook Forward] Sending to:', safeUrl.toString());
     const response = await fetch(safeUrl.toString(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        event: CTF_EVENT_META.title,
-        venue: CTF_EVENT_META.venue,
-        duration: CTF_EVENT_META.duration,
-        content: `New ${CTF_EVENT_META.title} registration (${record.refId}): ${record.fullName} (${record.telegram}) — ${record.participationMode === 'team' ? `Team ${record.teamName}` : 'Solo'}`,
-        registration: record,
-      }),
-      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(10000),
     });
+
+    console.log('[Webhook Forward] Response Status:', response.status);
     return response.ok ? 'sent' : 'failed';
-  } catch {
+  } catch (err) {
+    console.error('[Webhook Forward Error]:', err);
     return 'failed';
   }
 }
