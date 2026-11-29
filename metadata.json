@@ -1,0 +1,8 @@
+{
+  "name": "CyberStan",
+  "description": "CyberStan is a student-led multidisciplinary technology and innovation community in Uzbekistan uniting artificial intelligence, cybersecurity, competitive programming, and collaborative engineering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
