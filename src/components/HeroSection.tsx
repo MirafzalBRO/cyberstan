@@ -8,11 +8,13 @@ import { CipherText, MagneticButton, MaskedReveal } from './KineticMotion';
 interface HeroSectionProps {
   onExploreClick: () => void;
   onJoinClick: () => void;
+  onCtfBannerClick: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   onExploreClick,
   onJoinClick,
+  onCtfBannerClick,
 }) => {
   const [imgError, setImgError] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -59,15 +61,25 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             style={reducedMotion ? undefined : { y: textY, opacity: textOpacity }}
             className="lg:col-span-6 flex flex-col justify-center will-change-transform"
           >
-            <motion.p
+            <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="font-mono text-xs text-[#9BA5A0] tracking-wider mb-5"
+              className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-[#9BA5A0] tracking-wider mb-5"
             >
-              Uzbekistan <span aria-hidden="true" className="mx-1.5 text-white/25">·</span>{' '}
+              <span>Uzbekistan</span>
+              <span aria-hidden="true" className="text-white/25">·</span>
               <CipherText text="cyberstan.uz" className="text-[#00E676]" />
-            </motion.p>
+              <span aria-hidden="true" className="text-white/25">/</span>
+              <button
+                type="button"
+                onClick={onCtfBannerClick}
+                className="inline-flex items-center gap-1 text-[#F4F6F5] hover:text-[#00E676] transition-colors cursor-pointer"
+              >
+                <span>Upcoming: CyberStan CTF 1.0</span>
+                <ArrowRight className="w-3 h-3 text-[#00E676]" />
+              </button>
+            </motion.div>
 
             <h1 className="font-display font-bold tracking-tight text-[#F4F6F5] leading-[1.02] text-[clamp(2.5rem,4.7vw,4.15rem)]">
               <MaskedReveal delay={0.04}>BUILD. LEARN.</MaskedReveal>

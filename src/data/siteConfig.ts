@@ -73,11 +73,11 @@ export const siteConfig = {
    */
   announcement: {
     enabled: true,
-    label: 'Community Notice',
+    label: 'Upcoming Flagship Event',
     message:
-      'Open call for student builders, mentors, and domain contributors across Uzbekistan. Edit this announcement in src/data/siteConfig.ts.',
-    actionLabel: 'Get Involved',
-    actionHref: '#join',
+      'CyberStan CTF 1.0 — 4-hour Jeopardy Capture The Flag at Angren Specialized School on Dec 20, 2026. Register before December 18.',
+    actionLabel: 'Register for CTF 1.0',
+    actionHref: '#ctf-register',
   } as AnnouncementConfig,
 
   heroVisual: {

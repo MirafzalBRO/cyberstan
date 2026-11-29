@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
+import { CtfEventBanner } from './components/CtfEventBanner';
+import { CtfRegistrationSection } from './components/CtfRegistrationSection';
 import { AboutSection } from './components/AboutSection';
 import { DomainsSection } from './components/DomainsSection';
 import { EventsSection } from './components/EventsSection';
@@ -16,6 +18,7 @@ import type { EventCategory } from './data/events';
 
 const SECTION_IDS = [
   'home',
+  'ctf-event',
   'about',
   'domains',
   'events',
@@ -85,14 +88,19 @@ export default function App() {
 
         <Navbar
           activeSection={activeSection}
-          onJoinClick={() => scrollTo('contact')}
+          onJoinClick={() => scrollTo('ctf-register')}
         />
 
         <main id="main-content">
           <HeroSection
             onExploreClick={() => scrollTo('domains')}
             onJoinClick={() => scrollTo('contact')}
+            onCtfBannerClick={() => scrollTo('ctf-event')}
           />
+
+          <CtfEventBanner onRegisterClick={() => scrollTo('ctf-register')} />
+
+          <CtfRegistrationSection />
 
           <AboutSection />
 

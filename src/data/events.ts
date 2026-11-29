@@ -48,22 +48,22 @@ export const EVENT_CATEGORIES: EventCategory[] = [
 
 export const eventsData: EventItem[] = [
   {
-    id: 'evt-ctf-template',
-    title: 'Seasonal Community CTF [Editable Event Slot]',
+    id: 'evt-ctf-1-0',
+    title: 'CyberStan CTF 1.0',
     category: 'CTF Competitions',
     domain: 'cybersecurity',
-    dateLabel: 'Date TBD · Editable',
-    location: 'Online · ctf.cyberstan.uz',
+    dateLabel: 'Dec 20, 2026 · 4 Hours',
+    location: 'Angren Specialized School',
     status: 'Upcoming',
     shortDescription:
-      'Placeholder entry for an upcoming Jeopardy-style Capture The Flag competition hosted on our standalone CTF portal.',
+      'Inaugural 4-hour Jeopardy-style Capture The Flag competition hosted at Angren Specialized School across Web, Cryptography, Forensics, Reverse Engineering, Pwn, and OSINT.',
     details:
-      'Use this slot to announce CyberStan CTF rounds across Web, Cryptography, Forensics, Reverse Engineering, and Pwn categories. Update the title, confirmed schedule, eligibility guidelines, and direct portal URL in src/data/events.ts.',
-    isPlaceholder: true,
+      'Open to solo competitors and student teams of up to 4 members. Registration closes December 18, 2026. Dynamic scoring runs on ctf.cyberstan.uz with check-in instructions sent to registered Telegram handles before kickoff.',
+    isPlaceholder: false,
     visualType: 'cybersecurity',
-    imageSrc: '/src/assets/images/domain_security_lattice_1795803907812.jpg',
-    registrationHref: 'https://ctf.cyberstan.uz',
-    registrationLabel: 'Open CTF Portal',
+    imageSrc: '/src/assets/images/ctf_event_banner_obsidian_1795971528948.jpg',
+    registrationHref: '#ctf-register',
+    registrationLabel: 'Register for CTF 1.0',
   },
   {
     id: 'evt-ai-challenge-template',

@@ -105,7 +105,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, onJoinClick }) =>
             }}
             className="hidden sm:inline-flex items-center justify-center px-4 py-2 min-h-[40px] text-xs font-semibold tracking-wide bg-[#00E676] text-[#080A09] rounded-md hover:bg-[#34F596] active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Join Us
+            Register CTF 1.0
           </button>
 
           <button
@@ -168,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, onJoinClick }) =>
                   }}
                   className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold bg-[#00E676] text-[#080A09] rounded-md hover:bg-[#34F596] transition-colors cursor-pointer"
                 >
-                  Join Us
+                  Register CTF 1.0
                 </button>
               </div>
             </div>
