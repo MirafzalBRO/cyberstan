@@ -38,7 +38,7 @@ export const ctfEventConfig = {
   duration: '4 Hours',
   venue: 'Angren Specialized School',
   format: 'In-Person · Angren Specialized School',
-  teamPolicy: 'Solo or Teams (2–4 members)',
+  teamPolicy: 'Individual (Solo Competitors)',
   entryFee: 'Free Entry',
   bannerImageSrc: '/src/assets/images/ctf_event_banner_obsidian_1795971528948.jpg',
   bannerImageAlt:
@@ -50,7 +50,7 @@ export const ctfEventConfig = {
     },
     {
       label: '02. Registration Deadline',
-      text: 'All solo participants and teams (up to 4 members) must complete registration by December 18, 2026 so seats and portal accounts can be finalized.',
+      text: 'All individual competitors must complete registration by December 18, 2026 so seats and portal accounts can be finalized.',
     },
     {
       label: '03. Check-In & Credentials',

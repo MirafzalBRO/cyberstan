@@ -6,9 +6,7 @@ import {
   CheckCircle2,
   Copy,
   Loader2,
-  Plus,
   Send,
-  Trash2,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import {
@@ -21,32 +19,20 @@ import {
 import { siteConfig } from '../data/siteConfig';
 import { MagneticButton, MaskedReveal, ScrollRule } from './KineticMotion';
 
-interface TeammateField {
-  name: string;
-  telegram: string;
-}
-
 interface RegistrationConfirmation {
   refId: string;
   submittedAt: string;
-  participationMode: 'solo' | 'team';
-  teamName: string;
   fullName: string;
   telegram: string;
   tracks: string[];
 }
 
 export const CtfRegistrationSection: React.FC = () => {
-  const [participationMode, setParticipationMode] = useState<'solo' | 'team'>('team');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [telegram, setTelegram] = useState('');
   const [affiliation, setAffiliation] = useState('');
   const [city, setCity] = useState('');
-  const [teamName, setTeamName] = useState('');
-  const [teamMembers, setTeamMembers] = useState<TeammateField[]>([
-    { name: '', telegram: '' },
-  ]);
   const [experienceLevel, setExperienceLevel] =
     useState<ExperienceLevel>('Intermediate');
   const [selectedTracks, setSelectedTracks] = useState<CtfTrack[]>([
@@ -76,27 +62,6 @@ export const CtfRegistrationSection: React.FC = () => {
     });
   };
 
-  const updateTeammate = (
-    index: number,
-    key: keyof TeammateField,
-    value: string
-  ) => {
-    setTeamMembers((prev) =>
-      prev.map((member, idx) =>
-        idx === index ? { ...member, [key]: value } : member
-      )
-    );
-  };
-
-  const addTeammate = () => {
-    if (teamMembers.length >= 3) return;
-    setTeamMembers((prev) => [...prev, { name: '', telegram: '' }]);
-  };
-
-  const removeTeammate = (index: number) => {
-    setTeamMembers((prev) => prev.filter((_, idx) => idx !== index));
-  };
-
   const validateClient = (): Record<string, string> => {
     const errors: Record<string, string> = {};
     if (fullName.trim().length < 2) {
@@ -120,25 +85,6 @@ export const CtfRegistrationSection: React.FC = () => {
     }
     if (selectedTracks.length === 0) {
       errors.tracks = 'Select at least one challenge category.';
-    }
-    if (participationMode === 'team') {
-      if (teamName.trim().length < 2) {
-        errors.teamName = 'Enter a team name (2–60 characters).';
-      }
-      const filledMembers = teamMembers.filter(
-        (m) => m.name.trim().length > 0 || m.telegram.trim().length > 0
-      );
-      for (const member of filledMembers) {
-        const mTg = member.telegram
-          .trim()
-          .replace(/^https?:\/\/t\.me\//i, '')
-          .replace(/^@+/, '');
-        if (member.name.trim().length < 2 || !/^[A-Za-z0-9_]{3,32}$/.test(mTg)) {
-          errors.teamMembers =
-            'Each listed teammate needs a full name and valid @telegram username.';
-          break;
-        }
-      }
     }
     if (!agreedToRules) {
       errors.agreedToRules = 'Confirm agreement with the CTF 1.0 fair-play rules.';
@@ -167,14 +113,6 @@ export const CtfRegistrationSection: React.FC = () => {
         telegram: telegram.trim(),
         affiliation: affiliation.trim(),
         city: city.trim(),
-        participationMode,
-        teamName: participationMode === 'team' ? teamName.trim() : '',
-        teamMembers:
-          participationMode === 'team'
-            ? teamMembers.filter(
-                (m) => m.name.trim().length > 0 || m.telegram.trim().length > 0
-              )
-            : [],
         experienceLevel,
         tracks: selectedTracks,
         notes: notes.trim(),
@@ -205,8 +143,6 @@ export const CtfRegistrationSection: React.FC = () => {
       setConfirmation({
         refId: data.refId,
         submittedAt: data.submittedAt || new Date().toISOString(),
-        participationMode: data.participationMode || participationMode,
-        teamName: data.teamName || '',
         fullName: data.fullName || fullName.trim(),
         telegram: data.telegram || telegram.trim(),
         tracks: Array.isArray(data.tracks) ? data.tracks : selectedTracks,
@@ -227,8 +163,6 @@ export const CtfRegistrationSection: React.FC = () => {
     setTelegram('');
     setAffiliation('');
     setCity('');
-    setTeamName('');
-    setTeamMembers([{ name: '', telegram: '' }]);
     setSelectedTracks(['Web', 'Cryptography']);
     setNotes('');
     setAgreedToRules(false);
@@ -270,9 +204,9 @@ export const CtfRegistrationSection: React.FC = () => {
               <MaskedReveal>Reserve Your Slot.</MaskedReveal>
             </h2>
             <p className="mt-4 text-sm sm:text-base text-[#9BA5A0] leading-relaxed max-w-[44ch]">
-              Register as a solo competitor or team captain. Submissions are
-              delivered directly to the CyberStan organizing team for portal
-              provisioning ahead of kickoff.
+              Register as an individual competitor. Submissions are delivered
+              directly to the CyberStan organizing team for portal provisioning
+              ahead of kickoff.
             </p>
 
             <ScrollRule className="my-7" />
@@ -386,9 +320,7 @@ export const CtfRegistrationSection: React.FC = () => {
                       <div>
                         <dt className="font-mono text-[#7E8983]">Format</dt>
                         <dd className="mt-0.5 text-[#F4F6F5]">
-                          {confirmation.participationMode === 'team'
-                            ? `Team — ${confirmation.teamName}`
-                            : 'Solo Competitor'}
+                          Individual Competitor
                         </dd>
                       </div>
                       <div>
@@ -423,53 +355,20 @@ export const CtfRegistrationSection: React.FC = () => {
                 </motion.div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-6">
-                  {/* Participation Mode Switcher */}
+                  {/* Registration Header */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
                     <div>
                       <h3 className="font-display text-lg font-semibold text-[#F4F6F5]">
-                        Participant Registration
+                        Individual Participant Registration
                       </h3>
                       <p className="mt-0.5 text-xs text-[#8D9892]">
                         Complete all required fields marked with *
                       </p>
                     </div>
 
-                    <div
-                      role="group"
-                      aria-label="Participation mode"
-                      className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#080A09] border border-white/[0.08]"
-                    >
-                      {(['solo', 'team'] as const).map((mode) => {
-                        const active = participationMode === mode;
-                        return (
-                          <button
-                            key={mode}
-                            type="button"
-                            onClick={() => setParticipationMode(mode)}
-                            className={`relative px-3.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                              active
-                                ? 'text-[#00E676]'
-                                : 'text-[#9BA5A0] hover:text-[#F4F6F5]'
-                            }`}
-                          >
-                            {active && (
-                              <motion.span
-                                layoutId="ctf-mode-indicator"
-                                transition={{
-                                  type: 'spring',
-                                  stiffness: 420,
-                                  damping: 32,
-                                }}
-                                className="absolute inset-0 rounded-md bg-[#181E1B]"
-                              />
-                            )}
-                            <span className="relative z-10">
-                              {mode === 'solo' ? 'Solo' : 'Team (2–4)'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <span className="px-3 py-1.5 rounded-md bg-[#080A09] border border-white/[0.08] font-mono text-[11px] text-[#00E676]">
+                      Individual · Solo
+                    </span>
                   </div>
 
                   {/* Form-Level Alert Banner */}
@@ -497,16 +396,14 @@ export const CtfRegistrationSection: React.FC = () => {
                     />
                   </div>
 
-                  {/* Primary Participant / Captain Details */}
+                  {/* Participant Details */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label
                         htmlFor="ctf-full-name"
                         className="block text-xs font-medium text-[#C6CFCB] mb-1.5"
                       >
-                        {participationMode === 'team'
-                          ? 'Team Captain Full Name *'
-                          : 'Full Name *'}
+                        Full Name *
                       </label>
                       <input
                         id="ctf-full-name"
@@ -639,99 +536,6 @@ export const CtfRegistrationSection: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Team Roster Section */}
-                  {participationMode === 'team' && (
-                    <div className="pt-5 border-t border-white/[0.08] space-y-4">
-                      <div>
-                        <label
-                          htmlFor="ctf-team-name"
-                          className="block text-xs font-medium text-[#C6CFCB] mb-1.5"
-                        >
-                          Team Name *
-                        </label>
-                        <input
-                          id="ctf-team-name"
-                          type="text"
-                          required
-                          placeholder="0xTashkent"
-                          value={teamName}
-                          onChange={(e) => setTeamName(e.target.value)}
-                          className={`${inputBaseClass} ${
-                            fieldErrors.teamName
-                              ? 'border-red-400/60'
-                              : 'border-white/[0.1]'
-                          }`}
-                        />
-                        {fieldErrors.teamName && (
-                          <p className="mt-1 text-xs text-red-300">
-                            {fieldErrors.teamName}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-[#C6CFCB]">
-                            Teammates (optional, up to 3 additional)
-                          </span>
-                          {teamMembers.length < 3 && (
-                            <button
-                              type="button"
-                              onClick={addTeammate}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[#00E676] hover:text-[#34F596] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Add Teammate</span>
-                            </button>
-                          )}
-                        </div>
-
-                        {teamMembers.map((member, index) => (
-                          <div
-                            key={index}
-                            className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
-                          >
-                            <input
-                              type="text"
-                              aria-label={`Teammate ${index + 2} full name`}
-                              placeholder={`Member ${index + 2} Name`}
-                              value={member.name}
-                              onChange={(e) =>
-                                updateTeammate(index, 'name', e.target.value)
-                              }
-                              className={`sm:col-span-6 ${inputBaseClass} border-white/[0.1]`}
-                            />
-                            <input
-                              type="text"
-                              aria-label={`Teammate ${index + 2} Telegram username`}
-                              placeholder="@telegram"
-                              value={member.telegram}
-                              onChange={(e) =>
-                                updateTeammate(index, 'telegram', e.target.value)
-                              }
-                              className={`sm:col-span-5 ${inputBaseClass} font-mono border-white/[0.1]`}
-                            />
-                            <div className="sm:col-span-1 flex justify-end">
-                              <button
-                                type="button"
-                                onClick={() => removeTeammate(index)}
-                                aria-label={`Remove teammate ${index + 2}`}
-                                className="inline-flex items-center justify-center w-10 h-10 rounded-md border border-white/[0.08] text-[#8D9892] hover:text-red-300 hover:border-red-400/40 transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                        {fieldErrors.teamMembers && (
-                          <p className="text-xs text-red-300">
-                            {fieldErrors.teamMembers}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
                   {/* Experience Level & Tracks */}
                   <div className="pt-5 border-t border-white/[0.08] space-y-4">
                     <div>
@@ -803,13 +607,13 @@ export const CtfRegistrationSection: React.FC = () => {
                         htmlFor="ctf-notes"
                         className="block text-xs font-medium text-[#C6CFCB] mb-1.5"
                       >
-                        Notes or Looking-for-Team Request (optional)
+                        Notes or Questions (optional)
                       </label>
                       <textarea
                         id="ctf-notes"
                         rows={2}
                         maxLength={300}
-                        placeholder="Mention if you are looking to be matched with a team or have questions for organizers."
+                        placeholder="Share any questions for organizers or special check-in notes."
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-md bg-[#080A09] border border-white/[0.1] text-sm text-[#F4F6F5] placeholder:text-[#5F6A64] focus:outline-none focus:border-[#00E676] transition-colors resize-none"
@@ -829,8 +633,9 @@ export const CtfRegistrationSection: React.FC = () => {
                         />
                         <span className="text-xs text-[#9BA5A0] leading-relaxed">
                           I agree to compete fairly under the CyberStan CTF 1.0
-                          rules — no flag sharing between teams, no attacks on
-                          scoring infrastructure, and respectful conduct.
+                          rules — individual play only, no flag sharing between
+                          participants, no attacks on scoring infrastructure, and
+                          respectful conduct.
                         </span>
                       </label>
                       {fieldErrors.agreedToRules && (

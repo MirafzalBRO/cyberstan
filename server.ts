@@ -31,12 +31,6 @@ const ALLOWED_TRACKS = new Set([
 ]);
 
 const ALLOWED_EXPERIENCE = new Set(['Beginner', 'Intermediate', 'Advanced']);
-const ALLOWED_MODES = new Set(['solo', 'team']);
-
-interface TeammateInput {
-  name: string;
-  telegram: string;
-}
 
 interface CtfRegistrationRecord {
   refId: string;
@@ -47,16 +41,15 @@ interface CtfRegistrationRecord {
   telegram: string;
   affiliation: string;
   city: string;
-  participationMode: 'solo' | 'team';
-  teamName: string;
-  teamMembers: TeammateInput[];
+  participationMode: 'solo';
+  teamName?: string;
+  teamMembers?: Array<{ name: string; telegram: string }>;
   experienceLevel: 'Beginner' | 'Intermediate' | 'Advanced';
   tracks: string[];
   notes: string;
   delivery: {
     localStore: boolean;
     telegram: 'sent' | 'skipped' | 'failed';
-    googleForm: 'sent' | 'skipped' | 'failed';
     webhook: 'sent' | 'skipped' | 'failed';
   };
 }
@@ -140,16 +133,6 @@ function isSafeExternalHttpsUrl(rawUrl: string): URL | null {
   }
 }
 
-function isSafeGoogleFormUrl(rawUrl: string): URL | null {
-  const parsed = isSafeExternalHttpsUrl(rawUrl);
-  if (!parsed) return null;
-  if (parsed.hostname !== 'docs.google.com') return null;
-  if (!parsed.pathname.startsWith('/forms/') || !parsed.pathname.endsWith('/formResponse')) {
-    return null;
-  }
-  return parsed;
-}
-
 function constantTimeEquals(provided: string, expected: string): boolean {
   const a = Buffer.from(provided, 'utf8');
   const b = Buffer.from(expected, 'utf8');
@@ -206,9 +189,7 @@ function buildRegistrationsCsv(records: CtfRegistrationRecord[]): string {
     'Telegram',
     'Affiliation',
     'City',
-    'Mode',
-    'Team Name',
-    'Teammates',
+    'Format',
     'Experience',
     'Tracks',
     'Notes',
@@ -222,9 +203,7 @@ function buildRegistrationsCsv(records: CtfRegistrationRecord[]): string {
       r.telegram,
       r.affiliation,
       r.city,
-      r.participationMode,
-      r.teamName,
-      r.teamMembers.map((m) => `${m.name} (${m.telegram})`).join('; '),
+      'Individual',
       r.experienceLevel,
       r.tracks.join(', '),
       r.notes,
@@ -318,12 +297,8 @@ async function sendTelegramCsvDocument(
 }
 
 function buildStatsSummary(records: CtfRegistrationRecord[]) {
-  const teamCount = records.filter((r) => r.participationMode === 'team').length;
-  const soloCount = records.filter((r) => r.participationMode === 'solo').length;
-  const totalHeadcount = records.reduce(
-    (sum, r) => sum + 1 + (r.participationMode === 'team' ? r.teamMembers.length : 0),
-    0
-  );
+  const soloCount = records.length;
+  const totalHeadcount = records.length;
 
   const trackCounts = new Map<string, number>();
   const levelCounts = new Map<string, number>();
@@ -334,25 +309,18 @@ function buildStatsSummary(records: CtfRegistrationRecord[]) {
     }
   }
 
-  return { teamCount, soloCount, totalHeadcount, trackCounts, levelCounts };
+  return { soloCount, totalHeadcount, trackCounts, levelCounts };
 }
 
 function formatParticipantLines(records: CtfRegistrationRecord[]): string[] {
   return records.map((r, index) => {
     const num = index + 1;
-    if (r.participationMode === 'team') {
-      const roster = [
-        `${escapeHtml(r.fullName)} (${escapeHtml(r.telegram)})`,
-        ...r.teamMembers.map((m) => `${escapeHtml(m.name)} (${escapeHtml(m.telegram)})`),
-      ].join(', ');
-      return `${num}. <b>${escapeHtml(r.teamName)}</b> [Team · <code>${escapeHtml(r.refId)}</code>]\n   School/Org: ${escapeHtml(r.affiliation)} (${escapeHtml(r.city)})\n   Members (${1 + r.teamMembers.length}): ${roster}`;
-    }
-    return `${num}. <b>${escapeHtml(r.fullName)}</b> [Solo · <code>${escapeHtml(r.refId)}</code>]\n   Telegram: ${escapeHtml(r.telegram)} · ${escapeHtml(r.affiliation)} (${escapeHtml(r.city)})`;
+    return `${num}. <b>${escapeHtml(r.fullName)}</b> [<code>${escapeHtml(r.refId)}</code>]\n   Telegram: ${escapeHtml(r.telegram)} · ${escapeHtml(r.affiliation)} (${escapeHtml(r.city)})`;
   });
 }
 
 function buildOverallReport(records: CtfRegistrationRecord[]): string {
-  const { teamCount, soloCount, totalHeadcount, trackCounts } = buildStatsSummary(records);
+  const { totalHeadcount, trackCounts } = buildStatsSummary(records);
   const header = [
     `<b>${escapeHtml(CTF_EVENT_META.title)} — Overall Report</b>`,
     `Venue: ${escapeHtml(CTF_EVENT_META.venue)}`,
@@ -360,8 +328,7 @@ function buildOverallReport(records: CtfRegistrationRecord[]): string {
     `Deadline: ${escapeHtml(CTF_EVENT_META.deadlineLabel)}`,
     ``,
     `<b>Summary</b>`,
-    `• Registrations: <b>${records.length}</b> (${teamCount} Teams, ${soloCount} Solo)`,
-    `• Total Competitors: <b>${totalHeadcount}</b>`,
+    `• Individual Competitors: <b>${totalHeadcount}</b>`,
   ];
 
   if (trackCounts.size > 0) {
@@ -382,7 +349,7 @@ function buildOverallReport(records: CtfRegistrationRecord[]): string {
 }
 
 function buildStatsReport(records: CtfRegistrationRecord[]): string {
-  const { teamCount, soloCount, totalHeadcount, trackCounts, levelCounts } =
+  const { totalHeadcount, trackCounts, levelCounts } =
     buildStatsSummary(records);
 
   const lines = [
@@ -391,9 +358,7 @@ function buildStatsReport(records: CtfRegistrationRecord[]): string {
     `Event: ${escapeHtml(CTF_EVENT_META.dateLabel)} (${escapeHtml(CTF_EVENT_META.duration)})`,
     `Registration Deadline: ${escapeHtml(CTF_EVENT_META.deadlineLabel)}`,
     ``,
-    `• Total Submissions: <b>${records.length}</b>`,
-    `• Teams: <b>${teamCount}</b> | Solo: <b>${soloCount}</b>`,
-    `• Total Headcount: <b>${totalHeadcount}</b>`,
+    `• Total Individual Competitors: <b>${totalHeadcount}</b>`,
   ];
 
   if (levelCounts.size > 0) {
@@ -432,9 +397,9 @@ function buildBotHelpText(): string {
     `Venue: ${escapeHtml(CTF_EVENT_META.venue)} · ${escapeHtml(CTF_EVENT_META.dateLabel)} (${escapeHtml(CTF_EVENT_META.duration)})`,
     ``,
     `<b>Commands:</b>`,
-    `/overall — Full summary + numbered list of all participants and teams`,
-    `/list — Compact participant &amp; team roster for check-in`,
-    `/stats — Counts by team/solo, headcount, experience, and tracks`,
+    `/overall — Full summary + numbered list of all individual participants`,
+    `/list — Compact participant roster for check-in`,
+    `/stats — Counts by competitor headcount, experience, and tracks`,
     `/export — Send full Excel-ready CSV file directly to this chat`,
     `/help — Show available commands`,
   ].join('\n');
@@ -507,7 +472,7 @@ async function registerTelegramBotCommands(token: string): Promise<void> {
       body: JSON.stringify({
         commands: [
           { command: 'overall', description: 'Summary and full list of CTF 1.0 participants' },
-          { command: 'list', description: 'Numbered participant and team roster' },
+          { command: 'list', description: 'Numbered participant roster' },
           { command: 'stats', description: 'Registration counts and track breakdown' },
           { command: 'export', description: 'Download participant list as CSV file' },
           { command: 'help', description: 'Show organizer bot commands' },
@@ -578,13 +543,6 @@ async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' 
   const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
   if (!token || !chatId) return 'skipped';
 
-  const teammatesText =
-    record.participationMode === 'team' && record.teamMembers.length > 0
-      ? record.teamMembers
-          .map((m, idx) => `  ${idx + 2}. ${escapeHtml(m.name)} (${escapeHtml(m.telegram)})`)
-          .join('\n')
-      : '  None';
-
   const lines = [
     `<b>New Registration — ${escapeHtml(CTF_EVENT_META.title)}</b>`,
     `<b>Venue:</b> ${escapeHtml(CTF_EVENT_META.venue)} · ${escapeHtml(CTF_EVENT_META.duration)}`,
@@ -596,13 +554,8 @@ async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' 
     `<b>Affiliation:</b> ${escapeHtml(record.affiliation)}`,
     `<b>City:</b> ${escapeHtml(record.city)}`,
     `<b>Experience:</b> ${escapeHtml(record.experienceLevel)}`,
-    `<b>Format:</b> ${record.participationMode === 'team' ? 'Team' : 'Solo'}`,
+    `<b>Format:</b> Individual (Solo)`,
   ];
-
-  if (record.participationMode === 'team') {
-    lines.push(`<b>Team Name:</b> ${escapeHtml(record.teamName)}`);
-    lines.push(`<b>Teammates:</b>\n${teammatesText}`);
-  }
 
   lines.push(`<b>Tracks:</b> ${escapeHtml(record.tracks.join(', '))}`);
   if (record.notes) {
@@ -611,59 +564,6 @@ async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' 
 
   const ok = await sendTelegramMessage(token, chatId, lines.join('\n'));
   return ok ? 'sent' : 'failed';
-}
-
-async function forwardToGoogleForm(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
-  const rawUrl = process.env.GOOGLE_FORM_ACTION_URL?.trim();
-  if (!rawUrl) return 'skipped';
-
-  const safeUrl = isSafeGoogleFormUrl(rawUrl);
-  if (!safeUrl) {
-    console.warn('[CTF Registration] Ignored invalid GOOGLE_FORM_ACTION_URL (must be https://docs.google.com/forms/.../formResponse)');
-    return 'failed';
-  }
-
-  const params = new URLSearchParams();
-  const fieldPairs: Array<[string | undefined, string]> = [
-    [process.env.GOOGLE_FORM_ENTRY_REF_ID, record.refId],
-    [process.env.GOOGLE_FORM_ENTRY_FULL_NAME, record.fullName],
-    [process.env.GOOGLE_FORM_ENTRY_EMAIL, record.email],
-    [process.env.GOOGLE_FORM_ENTRY_TELEGRAM, record.telegram],
-    [process.env.GOOGLE_FORM_ENTRY_AFFILIATION, record.affiliation],
-    [process.env.GOOGLE_FORM_ENTRY_CITY, record.city],
-    [process.env.GOOGLE_FORM_ENTRY_MODE, record.participationMode === 'team' ? 'Team' : 'Solo'],
-    [process.env.GOOGLE_FORM_ENTRY_TEAM_NAME, record.teamName],
-    [
-      process.env.GOOGLE_FORM_ENTRY_TEAM_MEMBERS,
-      record.teamMembers.map((m) => `${m.name} (${m.telegram})`).join('; '),
-    ],
-    [process.env.GOOGLE_FORM_ENTRY_EXPERIENCE, record.experienceLevel],
-    [process.env.GOOGLE_FORM_ENTRY_TRACKS, record.tracks.join(', ')],
-  ];
-
-  let mappedCount = 0;
-  for (const [entryKey, value] of fieldPairs) {
-    const cleanKey = entryKey?.trim();
-    if (cleanKey && /^entry\.\d+$/.test(cleanKey)) {
-      params.append(cleanKey, value);
-      mappedCount += 1;
-    }
-  }
-
-  if (mappedCount === 0) return 'skipped';
-
-  try {
-    const response = await fetch(safeUrl.toString(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      body: params.toString(),
-      redirect: 'manual',
-      signal: AbortSignal.timeout(8000),
-    });
-    return response.status >= 200 && response.status < 400 ? 'sent' : 'failed';
-  } catch {
-    return 'failed';
-  }
 }
 
 async function forwardToWebhook(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
@@ -684,7 +584,7 @@ async function forwardToWebhook(record: CtfRegistrationRecord): Promise<'sent' |
         event: CTF_EVENT_META.title,
         venue: CTF_EVENT_META.venue,
         duration: CTF_EVENT_META.duration,
-        content: `New ${CTF_EVENT_META.title} registration (${record.refId}): ${record.fullName} (${record.telegram}) — ${record.participationMode === 'team' ? `Team ${record.teamName}` : 'Solo'}`,
+        content: `New ${CTF_EVENT_META.title} registration (${record.refId}): ${record.fullName} (${record.telegram}) — Individual`,
         registration: {
           refId: record.refId,
           submittedAt: record.submittedAt,
@@ -717,7 +617,7 @@ async function startServer() {
   app.get('/api/ctf/summary', async (_req: Request, res: Response) => {
     try {
       const records = await readRegistrations();
-      const { teamCount, soloCount, totalHeadcount } = buildStatsSummary(records);
+      const { soloCount, totalHeadcount } = buildStatsSummary(records);
       res.json({
         eventId: CTF_EVENT_META.id,
         venue: CTF_EVENT_META.venue,
@@ -725,7 +625,6 @@ async function startServer() {
         registrationDeadline: CTF_EVENT_META.deadlineIso,
         registrationOpen: Date.now() <= new Date(CTF_EVENT_META.deadlineIso).getTime(),
         registrationCount: records.length,
-        teamCount,
         soloCount,
         totalHeadcount,
       });
@@ -784,8 +683,6 @@ async function startServer() {
     const telegram = normalizeTelegramHandle(cleanString(body.telegram, 60));
     const affiliation = cleanString(body.affiliation, 120);
     const city = cleanString(body.city, 80);
-    const participationMode = cleanString(body.participationMode, 16) as 'solo' | 'team';
-    const teamName = cleanString(body.teamName, 60);
     const experienceLevel = cleanString(body.experienceLevel, 24) as
       | 'Beginner'
       | 'Intermediate'
@@ -802,18 +699,6 @@ async function startServer() {
       )
     );
 
-    const rawMembers = Array.isArray(body.teamMembers) ? body.teamMembers.slice(0, 3) : [];
-    const teamMembers: TeammateInput[] = [];
-    for (const item of rawMembers) {
-      if (!item || typeof item !== 'object') continue;
-      const memberObj = item as Record<string, unknown>;
-      const mName = cleanString(memberObj.name, 80);
-      const mTg = normalizeTelegramHandle(cleanString(memberObj.telegram, 60));
-      if (mName || mTg) {
-        teamMembers.push({ name: mName, telegram: mTg });
-      }
-    }
-
     const fieldErrors: Record<string, string> = {};
     if (fullName.length < 2) fieldErrors.fullName = 'Enter your full name (at least 2 characters).';
     if (!isValidEmail(email)) fieldErrors.email = 'Enter a valid email address.';
@@ -824,26 +709,11 @@ async function startServer() {
       fieldErrors.affiliation = 'Enter your university, school, or organization.';
     }
     if (city.length < 2) fieldErrors.city = 'Enter your city or region.';
-    if (!ALLOWED_MODES.has(participationMode)) {
-      fieldErrors.participationMode = 'Select Solo or Team participation.';
-    }
     if (!ALLOWED_EXPERIENCE.has(experienceLevel)) {
       fieldErrors.experienceLevel = 'Select your CTF experience level.';
     }
     if (tracks.length === 0) {
       fieldErrors.tracks = 'Choose at least one challenge category.';
-    }
-    if (participationMode === 'team') {
-      if (teamName.length < 2) {
-        fieldErrors.teamName = 'Enter a team name (2–60 characters).';
-      }
-      for (const member of teamMembers) {
-        if (member.name.length < 2 || !isValidTelegram(member.telegram)) {
-          fieldErrors.teamMembers =
-            'Each listed teammate needs a name and a valid @telegram handle.';
-          break;
-        }
-      }
     }
     if (!agreedToRules) {
       fieldErrors.agreedToRules = 'You must agree to the CyberStan CTF 1.0 fair-play rules.';
@@ -862,7 +732,7 @@ async function startServer() {
       const duplicate = existing.find((entry) => entry.email === email);
       if (duplicate) {
         res.status(409).json({
-          error: `This email is already registered for ${CTF_EVENT_META.title} (Reference ID: ${duplicate.refId}). Contact @cyberstan_uz on Telegram if you need to update your team details.`,
+          error: `This email is already registered for ${CTF_EVENT_META.title} (Reference ID: ${duplicate.refId}). Contact @cyberstan_uz on Telegram if you need to update your registration details.`,
           refId: duplicate.refId,
         });
         return;
@@ -878,28 +748,25 @@ async function startServer() {
         telegram,
         affiliation,
         city,
-        participationMode,
-        teamName: participationMode === 'team' ? teamName : '',
-        teamMembers: participationMode === 'team' ? teamMembers : [],
+        participationMode: 'solo',
+        teamName: '',
+        teamMembers: [],
         experienceLevel,
         tracks,
         notes,
         delivery: {
           localStore: true,
           telegram: 'skipped',
-          googleForm: 'skipped',
           webhook: 'skipped',
         },
       };
 
-      const [tgStatus, gFormStatus, webhookStatus] = await Promise.all([
+      const [tgStatus, webhookStatus] = await Promise.all([
         forwardToTelegram(record),
-        forwardToGoogleForm(record),
         forwardToWebhook(record),
       ]);
 
       record.delivery.telegram = tgStatus;
-      record.delivery.googleForm = gFormStatus;
       record.delivery.webhook = webhookStatus;
 
       existing.push(record);
@@ -909,8 +776,6 @@ async function startServer() {
         ok: true,
         refId: record.refId,
         submittedAt: record.submittedAt,
-        participationMode: record.participationMode,
-        teamName: record.teamName,
         fullName: record.fullName,
         telegram: record.telegram,
         tracks: record.tracks,

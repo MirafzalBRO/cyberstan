@@ -58,7 +58,7 @@ export const eventsData: EventItem[] = [
     shortDescription:
       'Inaugural 4-hour Jeopardy-style Capture The Flag competition hosted at Angren Specialized School across Web, Cryptography, Forensics, Reverse Engineering, Pwn, and OSINT.',
     details:
-      'Open to solo competitors and student teams of up to 4 members. Registration closes December 18, 2026. Dynamic scoring runs on ctf.cyberstan.uz with check-in instructions sent to registered Telegram handles before kickoff.',
+      'Open to individual (solo) competitors. Registration closes December 18, 2026. Dynamic scoring runs on ctf.cyberstan.uz with check-in instructions sent to registered Telegram handles before kickoff.',
     isPlaceholder: false,
     visualType: 'cybersecurity',
     imageSrc: '/src/assets/images/ctf_event_banner_obsidian_1795971528948.jpg',

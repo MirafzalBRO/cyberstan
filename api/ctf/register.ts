@@ -28,20 +28,13 @@ const CTF_EVENT_META = {
 const ALLOWED_TRACKS = new Set([
   'Web',
   'Cryptography',
-  'Reverse Engineering',
   'Forensics',
-  'Binary Exploitation (Pwn)',
-  'OSINT & Recon',
-  'Hardware & IoT',
+  'Reverse Engineering',
+  'Pwn / Binary',
+  'OSINT',
 ]);
 
-const ALLOWED_MODES = new Set(['solo', 'team']);
 const ALLOWED_EXPERIENCE = new Set(['Beginner', 'Intermediate', 'Advanced']);
-
-interface TeammateInput {
-  name: string;
-  telegram: string;
-}
 
 interface CtfRegistrationRecord {
   refId: string;
@@ -52,15 +45,14 @@ interface CtfRegistrationRecord {
   telegram: string;
   affiliation: string;
   city: string;
-  participationMode: 'solo' | 'team';
+  participationMode: 'solo';
   teamName: string;
-  teamMembers: TeammateInput[];
+  teamMembers: [];
   experienceLevel: 'Beginner' | 'Intermediate' | 'Advanced';
   tracks: string[];
   notes: string;
   delivery: {
     telegram: 'sent' | 'skipped' | 'failed';
-    googleForm: 'sent' | 'skipped' | 'failed';
     webhook: 'sent' | 'skipped' | 'failed';
   };
 }
@@ -115,16 +107,6 @@ function isSafeExternalHttpsUrl(rawUrl: string): URL | null {
   }
 }
 
-function isSafeGoogleFormUrl(rawUrl: string): URL | null {
-  const parsed = isSafeExternalHttpsUrl(rawUrl);
-  if (!parsed) return null;
-  if (parsed.hostname !== 'docs.google.com') return null;
-  if (!parsed.pathname.startsWith('/forms/') || !parsed.pathname.endsWith('/formResponse')) {
-    return null;
-  }
-  return parsed;
-}
-
 function cleanEnv(val?: string): string {
   if (!val) return '';
   return val.trim().replace(/^["']|["']$/g, '').trim();
@@ -163,13 +145,6 @@ async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' 
     return 'skipped';
   }
 
-  const teammatesText =
-    record.participationMode === 'team' && record.teamMembers.length > 0
-      ? record.teamMembers
-          .map((m, idx) => `  ${idx + 2}. ${escapeHtml(m.name)} (${escapeHtml(m.telegram)})`)
-          .join('\n')
-      : '  None';
-
   const lines = [
     `<b>New Registration — ${escapeHtml(CTF_EVENT_META.title)}</b>`,
     `<b>Venue:</b> ${escapeHtml(CTF_EVENT_META.venue)} · ${escapeHtml(CTF_EVENT_META.duration)}`,
@@ -181,13 +156,8 @@ async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' 
     `<b>Affiliation:</b> ${escapeHtml(record.affiliation)}`,
     `<b>City:</b> ${escapeHtml(record.city)}`,
     `<b>Experience:</b> ${escapeHtml(record.experienceLevel)}`,
-    `<b>Format:</b> ${record.participationMode === 'team' ? 'Team' : 'Solo'}`,
+    `<b>Format:</b> Individual (Solo)`,
   ];
-
-  if (record.participationMode === 'team') {
-    lines.push(`<b>Team Name:</b> ${escapeHtml(record.teamName)}`);
-    lines.push(`<b>Teammates:</b>\n${teammatesText}`);
-  }
 
   lines.push(`<b>Tracks:</b> ${escapeHtml(record.tracks.join(', '))}`);
   if (record.notes) {
@@ -196,77 +166,6 @@ async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' 
 
   const ok = await sendTelegramMessage(token, chatId, lines.join('\n'));
   return ok ? 'sent' : 'failed';
-}
-
-async function forwardToGoogleForm(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
-  const rawUrl = cleanEnv(process.env.GOOGLE_FORM_ACTION_URL);
-  if (!rawUrl) {
-    console.log('[Google Form Forward] Skipped: GOOGLE_FORM_ACTION_URL is missing in environment');
-    return 'skipped';
-  }
-
-  const safeUrl = isSafeGoogleFormUrl(rawUrl);
-  if (!safeUrl) {
-    console.error('[Google Form Forward] Invalid URL format (must be https://docs.google.com/forms/.../formResponse):', rawUrl);
-    return 'failed';
-  }
-
-  const params = new URLSearchParams();
-  const fieldPairs: Array<[string | undefined, string]> = [
-    [process.env.GOOGLE_FORM_ENTRY_REF_ID, record.refId],
-    [process.env.GOOGLE_FORM_ENTRY_FULL_NAME, record.fullName],
-    [process.env.GOOGLE_FORM_ENTRY_EMAIL, record.email],
-    [process.env.GOOGLE_FORM_ENTRY_TELEGRAM, record.telegram],
-    [process.env.GOOGLE_FORM_ENTRY_AFFILIATION, record.affiliation],
-    [process.env.GOOGLE_FORM_ENTRY_CITY, record.city],
-    [process.env.GOOGLE_FORM_ENTRY_MODE, record.participationMode === 'team' ? 'Team' : 'Solo'],
-    [process.env.GOOGLE_FORM_ENTRY_TEAM_NAME, record.teamName],
-    [
-      process.env.GOOGLE_FORM_ENTRY_TEAM_MEMBERS,
-      record.teamMembers.map((m) => `${m.name} (${m.telegram})`).join('; '),
-    ],
-    [process.env.GOOGLE_FORM_ENTRY_EXPERIENCE, record.experienceLevel],
-    [process.env.GOOGLE_FORM_ENTRY_TRACKS, record.tracks.join(', ')],
-  ];
-
-  let mappedCount = 0;
-  for (const [entryKey, value] of fieldPairs) {
-    let cleanKey = cleanEnv(entryKey);
-    if (cleanKey && !cleanKey.startsWith('entry.')) {
-      cleanKey = `entry.${cleanKey}`;
-    }
-    if (cleanKey && /^entry\.\d+$/.test(cleanKey)) {
-      params.append(cleanKey, value);
-      mappedCount += 1;
-    }
-  }
-
-  if (mappedCount === 0) {
-    console.warn('[Google Form Forward] Skipped: None of the GOOGLE_FORM_ENTRY_* variables matched entry.123456');
-    return 'skipped';
-  }
-
-  try {
-    const response = await fetch(safeUrl.toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      },
-      body: params.toString(),
-      redirect: 'follow',
-      signal: AbortSignal.timeout(8000),
-    });
-
-    console.log('[Google Form] Response Status:', response.status);
-    if (response.status === 401) {
-      console.error('[Google Form Error]: Received 401 Unauthorized. The Google Form has "Requires Sign-in" enabled. Please turn off "Limit to 1 response" and "Require Sign in" in Google Forms Settings!');
-    }
-    return response.status >= 200 && response.status < 400 ? 'sent' : 'failed';
-  } catch (err) {
-    console.error('[Google Form Error]:', err);
-    return 'failed';
-  }
 }
 
 async function forwardToWebhook(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
@@ -357,8 +256,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const telegram = normalizeTelegramHandle(cleanString(body.telegram, 60));
   const affiliation = cleanString(body.affiliation, 120);
   const city = cleanString(body.city, 80);
-  const participationMode = cleanString(body.participationMode, 16) as 'solo' | 'team';
-  const teamName = cleanString(body.teamName, 60);
   const experienceLevel = cleanString(body.experienceLevel, 24) as 'Beginner' | 'Intermediate' | 'Advanced';
   const notes = cleanString(body.notes, 300);
   const agreedToRules = body.agreedToRules === true;
@@ -372,37 +269,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     )
   );
 
-  const rawMembers = Array.isArray(body.teamMembers) ? body.teamMembers.slice(0, 3) : [];
-  const teamMembers: TeammateInput[] = [];
-  for (const item of rawMembers) {
-    if (!item || typeof item !== 'object') continue;
-    const memberObj = item as Record<string, unknown>;
-    const mName = cleanString(memberObj.name, 80);
-    const mTg = normalizeTelegramHandle(cleanString(memberObj.telegram, 60));
-    if (mName || mTg) {
-      teamMembers.push({ name: mName, telegram: mTg });
-    }
-  }
-
   const fieldErrors: Record<string, string> = {};
   if (fullName.length < 2) fieldErrors.fullName = 'Enter your full name (at least 2 characters).';
   if (!isValidEmail(email)) fieldErrors.email = 'Enter a valid email address.';
   if (!isValidTelegram(telegram)) fieldErrors.telegram = 'Enter a valid Telegram username (e.g. @username).';
   if (affiliation.length < 2) fieldErrors.affiliation = 'Enter your university, school, or organization.';
   if (city.length < 2) fieldErrors.city = 'Enter your city or region.';
-  if (!ALLOWED_MODES.has(participationMode)) fieldErrors.participationMode = 'Select Solo or Team participation.';
   if (!ALLOWED_EXPERIENCE.has(experienceLevel)) fieldErrors.experienceLevel = 'Select your CTF experience level.';
   if (tracks.length === 0) fieldErrors.tracks = 'Choose at least one challenge category.';
-
-  if (participationMode === 'team') {
-    if (teamName.length < 2) fieldErrors.teamName = 'Enter a team name (2–60 characters).';
-    for (const member of teamMembers) {
-      if (member.name.length < 2 || !isValidTelegram(member.telegram)) {
-        fieldErrors.teamMembers = 'Each listed teammate needs a name and a valid @telegram handle.';
-        break;
-      }
-    }
-  }
 
   if (!agreedToRules) {
     fieldErrors.agreedToRules = 'You must agree to the CyberStan CTF 1.0 fair-play rules.';
@@ -425,36 +299,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     telegram,
     affiliation,
     city,
-    participationMode,
-    teamName: participationMode === 'team' ? teamName : '',
-    teamMembers: participationMode === 'team' ? teamMembers : [],
+    participationMode: 'solo',
+    teamName: '',
+    teamMembers: [],
     experienceLevel,
     tracks,
     notes,
     delivery: {
       telegram: 'skipped',
-      googleForm: 'skipped',
       webhook: 'skipped',
     },
   };
 
   try {
-    const [tgStatus, gFormStatus, webhookStatus] = await Promise.all([
+    const [tgStatus, webhookStatus] = await Promise.all([
       forwardToTelegram(record),
-      forwardToGoogleForm(record),
       forwardToWebhook(record),
     ]);
 
     record.delivery.telegram = tgStatus;
-    record.delivery.googleForm = gFormStatus;
     record.delivery.webhook = webhookStatus;
 
     return res.status(201).json({
       ok: true,
       refId: record.refId,
       submittedAt: record.submittedAt,
-      participationMode: record.participationMode,
-      teamName: record.teamName,
       fullName: record.fullName,
       telegram: record.telegram,
       tracks: record.tracks,
