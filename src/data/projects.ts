@@ -25,7 +25,7 @@ export interface ProjectItem {
   repositoryStatus: string;
 }
 
-export const projectsData: ProjectItem[] = [
+const allProjects: ProjectItem[] = [
   {
     id: 'proj-ai-initiative',
     name: 'Applied AI Research Prototype [Editable Project Slot]',
@@ -38,10 +38,6 @@ export const projectsData: ProjectItem[] = [
     techTags: ['Python', 'PyTorch', 'FastAPI', 'Open Data'],
     diagramVariant: 'neural-graph',
     isPlaceholder: true,
-    externalLink: {
-      label: 'Configure Repository Link',
-      url: 'https://github.com/cyberstan-uz',
-    },
     repositoryStatus: 'Editable Template',
   },
   {
@@ -74,10 +70,6 @@ export const projectsData: ProjectItem[] = [
     techTags: ['C++', 'TypeScript', 'Algorithms', 'Markdown'],
     diagramVariant: 'algo-tree',
     isPlaceholder: true,
-    externalLink: {
-      label: 'Configure Repository Link',
-      url: 'https://github.com/cyberstan-uz',
-    },
     repositoryStatus: 'Editable Template',
   },
   {
@@ -92,10 +84,10 @@ export const projectsData: ProjectItem[] = [
     techTags: ['TypeScript', 'React', 'Node.js', 'PostgreSQL'],
     diagramVariant: 'system-blueprint',
     isPlaceholder: true,
-    externalLink: {
-      label: 'Configure Project Link',
-      url: 'https://github.com/cyberstan-uz',
-    },
     repositoryStatus: 'Editable Template',
   },
 ];
+
+/** Published projects. Template slots (`isPlaceholder: true`) stay hidden until filled in. */
+export const projectsData: ProjectItem[] = allProjects.filter((project) => !project.isPlaceholder);
+

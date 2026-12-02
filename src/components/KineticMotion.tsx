@@ -237,13 +237,23 @@ export const MaskedReveal: React.FC<MaskedRevealProps> = ({
   delay = 0,
   className = '',
 }) => {
+  // The viewport trigger sits on the clipping wrapper, which is always laid out in
+  // place. Observing the inner span instead never fires: it starts translated
+  // 105% below the overflow-hidden wrapper, so IntersectionObserver reports it
+  // as fully clipped (0% visible) and the heading stays invisible forever.
   return (
-    <span className={`block overflow-hidden ${className}`}>
+    <motion.span
+      className={`block overflow-hidden ${className}`}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.35 }}
+    >
       <motion.span
         className="block"
-        initial={{ y: '105%', opacity: 0 }}
-        whileInView={{ y: '0%', opacity: 1 }}
-        viewport={{ once: true, amount: 0.35 }}
+        variants={{
+          hidden: { y: '105%', opacity: 0 },
+          visible: { y: '0%', opacity: 1 },
+        }}
         transition={{
           duration: 0.55,
           delay,
@@ -252,7 +262,7 @@ export const MaskedReveal: React.FC<MaskedRevealProps> = ({
       >
         {children}
       </motion.span>
-    </span>
+    </motion.span>
   );
 };
 

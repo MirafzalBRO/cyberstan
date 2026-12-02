@@ -29,6 +29,9 @@ export const ProjectsSection: React.FC = () => {
     return projectsData.filter((p) => p.domain === selectedDomain);
   }, [selectedDomain]);
 
+  // Every entry is still a template slot: hide the section instead of showing placeholders.
+  if (projectsData.length === 0) return null;
+
   return (
     <section
       id="projects"

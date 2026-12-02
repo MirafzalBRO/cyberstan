@@ -36,6 +36,49 @@ const ALLOWED_TRACKS = new Set([
 
 const ALLOWED_EXPERIENCE = new Set(['Beginner', 'Intermediate', 'Advanced']);
 
+// Browsers always send Origin on fetch() POSTs. Requests from any other site are
+// rejected; requests without Origin (curl, server-to-server) still need JSON.
+const ALLOWED_ORIGINS = new Set([
+  'https://www.cyberstan.uz',
+  'https://cyberstan.uz',
+  'https://cyberstan.vercel.app',
+]);
+
+// Best-effort abuse brake. Each serverless instance keeps its own bounded window,
+// so this slows floods of organizer notifications; it is not a global quota.
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_MAX_KEYS = 5000;
+const recentByIp = new Map<string, number[]>();
+
+function headerValue(req: VercelRequest, name: string): string {
+  const raw = req.headers[name];
+  return typeof raw === 'string' ? raw : Array.isArray(raw) ? String(raw[0] ?? '') : '';
+}
+
+function clientIp(req: VercelRequest): string {
+  const forwarded = headerValue(req, 'x-forwarded-for').split(',')[0]?.trim();
+  return forwarded || headerValue(req, 'x-real-ip') || req.socket?.remoteAddress || 'unknown';
+}
+
+function isRateLimited(ip: string, now: number): boolean {
+  const recent = (recentByIp.get(ip) ?? []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT_MAX) {
+    recentByIp.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  recentByIp.delete(ip);
+  recentByIp.set(ip, recent);
+  // Map keeps insertion order: drop the least recently seen addresses first.
+  while (recentByIp.size > RATE_LIMIT_MAX_KEYS) {
+    const oldest = recentByIp.keys().next().value;
+    if (oldest === undefined) break;
+    recentByIp.delete(oldest);
+  }
+  return false;
+}
+
 interface CtfRegistrationRecord {
   refId: string;
   eventId: string;
@@ -214,7 +257,8 @@ async function forwardToWebhook(
 
   const safeUrl = isSafeExternalHttpsUrl(rawUrl);
   if (!safeUrl) {
-    console.error('[Webhook Forward] Invalid URL format:', rawUrl);
+    // Never log the URL itself: for Google Apps Script it is the only credential.
+    console.error('[Webhook Forward] REGISTRATION_WEBHOOK_URL is not a public https URL');
     return 'failed';
   }
 
@@ -259,6 +303,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  const origin = headerValue(req, 'origin');
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  // JSON only: blocks cross-site HTML form posts (text/plain, urlencoded), which
+  // browsers send without a CORS preflight.
+  if (!headerValue(req, 'content-type').toLowerCase().startsWith('application/json')) {
+    return res.status(415).json({ error: 'Content-Type must be application/json' });
+  }
+
+  if (isRateLimited(clientIp(req), Date.now())) {
+    res.setHeader('Retry-After', String(RATE_LIMIT_WINDOW_MS / 1000));
+    return res.status(429).json({
+      error: 'Too many registration attempts. Please wait a few minutes and try again.',
+    });
   }
 
   if (Date.now() > new Date(CTF_EVENT_META.deadlineIso).getTime()) {
@@ -365,6 +427,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     record.delivery.telegram = tgStatus;
     record.delivery.webhook = webhookStatus;
 
+    // Nothing is stored on Vercel: if no channel accepted the record, it is lost.
+    // Tell the participant instead of showing a confirmation for nothing.
+    if (tgStatus !== 'sent' && webhookStatus !== 'sent') {
+      console.error(
+        `[CTF Registration] Not delivered (telegram=${tgStatus}, webhook=${webhookStatus}) ref=${record.refId}`
+      );
+      return res.status(503).json({
+        error:
+          'Registration could not be recorded right now. Please try again in a few minutes or message @cyberstan_uz on Telegram.',
+      });
+    }
+
     return res.status(201).json({
       ok: true,
       refId: record.refId,
@@ -372,7 +446,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       fullName: record.fullName,
       telegram: record.telegram,
       tracks: record.tracks,
-      delivery: record.delivery,
     });
   } catch (err) {
     console.error('[CTF Registration] Failed to process registration on Vercel:', err);

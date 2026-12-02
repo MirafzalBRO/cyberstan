@@ -333,17 +333,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const token = getTelegramBotToken();
-  if (!token) {
-    return res.status(500).json({ error: 'TELEGRAM_BOT_TOKEN is not configured' });
+  // Fail closed: without the secret anyone could forge updates that make the bot
+  // post organizer reports. Telegram sends it as X-Telegram-Bot-Api-Secret-Token.
+  const expectedSecret = cleanEnv(process.env.TELEGRAM_WEBHOOK_SECRET);
+  if (!token || !expectedSecret) {
+    console.error('[Telegram Webhook] TELEGRAM_BOT_TOKEN or TELEGRAM_WEBHOOK_SECRET is not set');
+    return res.status(503).json({ error: 'Service Unavailable' });
   }
 
-  const expectedSecret = cleanEnv(process.env.TELEGRAM_WEBHOOK_SECRET);
-  if (expectedSecret) {
-    const providedHeader = req.headers['x-telegram-bot-api-secret-token'];
-    const providedSecret = typeof providedHeader === 'string' ? providedHeader.trim() : '';
-    if (!constantTimeEquals(providedSecret, expectedSecret)) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+  const providedHeader = req.headers['x-telegram-bot-api-secret-token'];
+  const providedSecret = typeof providedHeader === 'string' ? providedHeader.trim() : '';
+  if (!constantTimeEquals(providedSecret, expectedSecret)) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   let body = req.body;

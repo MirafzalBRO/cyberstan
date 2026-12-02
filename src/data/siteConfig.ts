@@ -6,6 +6,8 @@
  * Update values here to propagate changes across the entire website.
  */
 
+import { projectsData } from './projects';
+
 export interface NavItem {
   label: string;
   href: string;
@@ -43,7 +45,7 @@ export const siteConfig = {
     { label: 'About', href: '#about' },
     { label: 'Domains', href: '#domains' },
     { label: 'Events', href: '#events' },
-    { label: 'Projects', href: '#projects' },
+    ...(projectsData.length > 0 ? [{ label: 'Projects', href: '#projects' }] : []),
     { label: 'Community', href: '#community' },
     { label: 'Contact', href: '#contact' },
   ] as NavItem[],
@@ -55,7 +57,6 @@ export const siteConfig = {
     aiPlatform: 'https://ai.cyberstan.uz', // Dedicated AI platform subdomain
     cpPlatform: 'https://cp.cyberstan.uz', // Dedicated Competitive Programming platform subdomain
     contactEmail: 'hello@cyberstan.uz', // Configurable: replace with official community email
-    githubOrg: 'https://github.com/cyberstan-uz',
   },
 
   socials: [

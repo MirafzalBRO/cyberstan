@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://cyberstan.uz/sitemap.xml
+Sitemap: https://www.cyberstan.uz/sitemap.xml

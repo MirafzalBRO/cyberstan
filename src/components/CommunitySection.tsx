@@ -68,7 +68,8 @@ export const CommunitySection: React.FC = () => {
           })}
         </div>
 
-        {/* Compact Editable Team Slots with Scroll Cascade */}
+        {/* Organizer profiles (hidden while every profile is still a template slot) */}
+        {teamProfiles.length > 0 && (
         <div className="mt-16 pt-14 border-t border-white/[0.08]">
           <div className="flex items-end justify-between gap-4 mb-8">
             <div>
@@ -77,9 +78,6 @@ export const CommunitySection: React.FC = () => {
                 <MaskedReveal>Core Team</MaskedReveal>
               </h3>
             </div>
-            <span className="font-mono text-xs text-[#68736D]">
-              Editable Profiles
-            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl">
@@ -124,6 +122,7 @@ export const CommunitySection: React.FC = () => {
             ))}
           </div>
         </div>
+        )}
       </div>
     </section>
   );

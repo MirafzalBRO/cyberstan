@@ -105,7 +105,7 @@ export const communityPillars: CommunityPillar[] = [
  * Editable Organizer & Core Team Profiles
  * Replace placeholder fields with real organizer names, bios, photos, and links.
  */
-export const teamProfiles: TeamMemberProfile[] = [
+const allTeamProfiles: TeamMemberProfile[] = [
   {
     id: 'team-sec-01',
     slotCode: 'ORG-01',
@@ -127,6 +127,12 @@ export const teamProfiles: TeamMemberProfile[] = [
     contactUrl: '#contact',
   },
 ];
+
+/** Published organizer profiles. Template slots (`isPlaceholder: true`) stay hidden until filled in. */
+export const teamProfiles: TeamMemberProfile[] = allTeamProfiles.filter(
+  (member) => !member.isPlaceholder
+);
+
 
 /**
  * Editable Achievements & Statistics

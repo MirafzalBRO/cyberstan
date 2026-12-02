@@ -46,7 +46,7 @@ export const EVENT_CATEGORIES: EventCategory[] = [
   'Educational Sessions',
 ];
 
-export const eventsData: EventItem[] = [
+const allEvents: EventItem[] = [
   {
     id: 'evt-ctf-1-0',
     title: 'CyberStan CTF 1.0',
@@ -171,3 +171,7 @@ export const eventsData: EventItem[] = [
     registrationLabel: 'View Curriculum Updates',
   },
 ];
+
+/** Published events. Entries with `isPlaceholder: true` are template slots and stay hidden until filled in. */
+export const eventsData: EventItem[] = allEvents.filter((event) => !event.isPlaceholder);
+
