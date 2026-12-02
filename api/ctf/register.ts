@@ -1,15 +1,29 @@
 import crypto from 'node:crypto';
-import {
-  CTF_EVENT_META,
-  cleanEnv,
-  escapeHtml,
-  getAuthorizedTelegramChatIds,
-  getTelegramBotToken,
-  isSafeExternalHttpsUrl,
-  sendTelegramMessage,
-  type VercelRequest,
-  type VercelResponse,
-} from '../_lib/telegram';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+interface VercelRequest extends IncomingMessage {
+  body: any;
+  query: Record<string, string | string[]>;
+  cookies: Record<string, string>;
+  headers: Record<string, string>;
+  ip?: string;
+}
+
+interface VercelResponse extends ServerResponse {
+  status: (statusCode: number) => VercelResponse;
+  json: (jsonBody: any) => VercelResponse;
+  send: (body: any) => VercelResponse;
+}
+
+const CTF_EVENT_META = {
+  id: 'cyberstan-ctf-1',
+  title: 'CyberStan CTF 1.0',
+  dateLabel: 'December 20, 2026',
+  duration: '4 Hours',
+  venue: 'Angren Specialized School',
+  deadlineLabel: 'December 18, 2026',
+  deadlineIso: '2026-12-18T23:59:59+05:00',
+} as const;
 
 const ALLOWED_TRACKS = new Set([
   'Web',
@@ -43,6 +57,11 @@ interface CtfRegistrationRecord {
   };
 }
 
+function cleanEnv(val?: string): string {
+  if (!val) return '';
+  return val.trim().replace(/^["']|["']$/g, '').trim();
+}
+
 function cleanString(value: unknown, maxLen: number): string {
   if (typeof value !== 'string') return '';
   return value.trim().replace(/\s+/g, ' ').slice(0, maxLen);
@@ -61,7 +80,92 @@ function isValidTelegram(handle: string): boolean {
   return /^@[A-Za-z0-9_]{3,32}$/.test(handle);
 }
 
-async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function isSafeExternalHttpsUrl(rawUrl: string): URL | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '0.0.0.0' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function getTelegramBotToken(): string {
+  return cleanEnv(process.env.TELEGRAM_BOT_TOKEN).replace(/^bot/i, '');
+}
+
+function getAuthorizedTelegramChatIds(): string[] {
+  const ids = new Set<string>();
+  const rawSources = [
+    cleanEnv(process.env.TELEGRAM_CHAT_ID),
+    cleanEnv(process.env.TELEGRAM_ADMIN_CHAT_IDS),
+  ];
+
+  for (const source of rawSources) {
+    if (!source) continue;
+    for (const part of source.split(',')) {
+      const cleaned = cleanEnv(part);
+      if (cleaned) ids.add(cleaned);
+    }
+  }
+
+  return Array.from(ids);
+}
+
+async function sendTelegramMessage(
+  token: string,
+  chatId: string,
+  htmlText: string
+): Promise<boolean> {
+  try {
+    const endpoint = `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: htmlText,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error(`[Telegram Error] chatId=${chatId}:`, res.status, errText);
+    }
+    return res.ok;
+  } catch (err) {
+    console.error(`[Telegram Network Error] chatId=${chatId}:`, err);
+    return false;
+  }
+}
+
+async function forwardToTelegram(
+  record: CtfRegistrationRecord
+): Promise<'sent' | 'skipped' | 'failed'> {
   const token = getTelegramBotToken();
   const chatIds = getAuthorizedTelegramChatIds();
   if (!token || chatIds.length === 0) {
@@ -97,10 +201,14 @@ async function forwardToTelegram(record: CtfRegistrationRecord): Promise<'sent' 
   return results.some(Boolean) ? 'sent' : 'failed';
 }
 
-async function forwardToWebhook(record: CtfRegistrationRecord): Promise<'sent' | 'skipped' | 'failed'> {
+async function forwardToWebhook(
+  record: CtfRegistrationRecord
+): Promise<'sent' | 'skipped' | 'failed'> {
   const rawUrl = cleanEnv(process.env.REGISTRATION_WEBHOOK_URL);
   if (!rawUrl) {
-    console.log('[Webhook Forward] Skipped: REGISTRATION_WEBHOOK_URL is missing or empty in environment');
+    console.log(
+      '[Webhook Forward] Skipped: REGISTRATION_WEBHOOK_URL is missing or empty in environment'
+    );
     return 'skipped';
   }
 
