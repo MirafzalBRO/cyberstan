@@ -135,12 +135,15 @@ export const Footer: React.FC = () => {
 
             <div className="mt-6 pt-4 border-t border-white/[0.07] space-y-1 text-xs">
               <p className="text-[#7E8983]">Contact</p>
-              <a
-                href={`mailto:${siteConfig.links.contactEmail}`}
-                className="font-mono text-[#C6CFCB] hover:text-[#00E676] transition-colors block"
-              >
-                {siteConfig.links.contactEmail}
-              </a>
+              {siteConfig.links.contactEmails.map((email) => (
+                <a
+                  key={email}
+                  href={`mailto:${email}`}
+                  className="font-mono text-[#C6CFCB] hover:text-[#00E676] transition-colors block break-all"
+                >
+                  {email}
+                </a>
+              ))}
               <p className="text-[#68736D] pt-1">{siteConfig.brand.location}</p>
             </div>
           </div>

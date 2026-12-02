@@ -51,13 +51,16 @@ export const JoinSection: React.FC = () => {
             </div>
 
             <div className="mt-10 pt-6 border-t border-white/[0.08] flex flex-wrap items-center gap-x-8 gap-y-3 text-xs font-mono text-[#9BA5A0]">
-              <a
-                href={`mailto:${siteConfig.links.contactEmail}`}
-                className="inline-flex items-center gap-2 hover:text-[#00E676] transition-colors"
-              >
-                <Mail className="w-3.5 h-3.5 text-[#00E676]" />
-                <span>{siteConfig.links.contactEmail}</span>
-              </a>
+              {siteConfig.links.contactEmails.map((email) => (
+                <a
+                  key={email}
+                  href={`mailto:${email}`}
+                  className="inline-flex items-center gap-2 hover:text-[#00E676] transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#00E676]" />
+                  <span>{email}</span>
+                </a>
+              ))}
               <span className="inline-flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#00E676]" />
                 <span>{siteConfig.brand.location}</span>

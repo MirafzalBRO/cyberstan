@@ -56,7 +56,7 @@ export const siteConfig = {
     ctfPlatform: 'https://ctf.cyberstan.uz', // Dedicated CTF platform subdomain
     aiPlatform: 'https://ai.cyberstan.uz', // Dedicated AI platform subdomain
     cpPlatform: 'https://cp.cyberstan.uz', // Dedicated Competitive Programming platform subdomain
-    contactEmail: 'hello@cyberstan.uz', // Configurable: replace with official community email
+    contactEmails: ['mirafzalr2@gmail.com', 'maxmuraliyev@gmail.com'], // Organizer contacts, shown in order
   },
 
   socials: [
